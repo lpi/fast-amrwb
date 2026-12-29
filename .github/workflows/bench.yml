@@ -1,0 +1,42 @@
+# scripts/bench.sh on hosted machines, started by hand. They share their CPU with others: for a rough look
+# only. docs/BENCHMARKS.md has the measurements on machines of their own.
+name: Benchmark
+on:
+  workflow_dispatch:
+    inputs:
+      rounds:
+        description: Rounds
+        default: "15"
+permissions:
+  contents: read
+env:
+  RUSTUP_TOOLCHAIN: 1.88.0
+jobs:
+  bench:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+      - name: Measure
+        env:
+          ROUNDS: ${{ inputs.rounds }}
+          PIN: taskset -c 1
+        run: scripts/bench.sh
+      - name: Summary
+        if: always()
+        run: |
+          cd target/bench
+          for f in machine.txt sequences.txt; do { echo '```'; cat $f; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; done
+          cat back-to-back.md paced.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bench-${{ matrix.os }}
+          path: |
+            target/bench/*.txt
+            target/bench/*.md
