@@ -7,8 +7,14 @@ AMR-WB (ITU-T G.722.2, 3GPP TS 26.171 ff.) speech encoder and decoder in Rust, w
 - SIMD kernels for arm64 (NEON, I8MM, SVE) and x86-64 (AVX2), chosen at run time, and scalar code for every other CPU.
   All give the same output.
 - No memory allocation, no dependencies; `no_std` without the default feature `std`.
+- Faster than the C it comes from. Against opencore-amr (decoder) and vo-amrwbenc (encoder) as Debian builds them:
 
-<!-- speed-summary -->
+| | Encoder | Decoder |
+|---|---:|---:|
+| AWS Graviton 4, frames back to back | 8.9 times | 10.0 times |
+| AWS Graviton 4, one frame every 20 ms | 6.5 times | 7.1 times |
+| Intel Sapphire Rapids, frames back to back | 9.4 times | 10.2 times |
+| Intel Sapphire Rapids, one frame every 20 ms | 2.9 times | 2.7 times |
 
 ## Origin
 
@@ -106,7 +112,43 @@ Without the feature `std` there is no detection: NEON where the target always ha
 
 ## Speed
 
-<!-- speed-tables -->
+Mean µs for a frame of 20 ms, one core, frames back to back. The C libraries are unmodified: once as Debian builds its
+packages (0.1.3-2 and 0.1.6-1: `-O2` and hardening), once with `-O3`. They have no SIMD code for arm64 or x86-64 (only
+assembly for 32-bit ARM), so there was none to switch on, and nothing was switched off.
+
+**AWS Graviton 4 (Arm Neoverse-V2, arm64)**
+
+| kbit/s | Encoder: fast-amrwb | vo-amrwbenc, Debian | vo-amrwbenc, -O3 | Decoder: fast-amrwb | opencore-amr, Debian | opencore-amr, -O3 |
+|---|---:|---:|---:|---:|---:|---:|
+| 6.60 | 10.3 | 91.8 | 76.2 | 3.1 | 30.7 | 27.3 |
+| 8.85 | 12.3 | 108.6 | 84.6 | 2.9 | 28.8 | 25.4 |
+| 12.65 | 14.0 | 123.0 | 94.9 | 2.7 | 26.3 | 23.3 |
+| 14.25 | 14.8 | 133.3 | 100.4 | 2.7 | 26.4 | 23.5 |
+| 15.85 | 14.7 | 133.7 | 102.0 | 2.7 | 26.6 | 23.7 |
+| 18.25 | 15.4 | 138.6 | 105.7 | 2.7 | 27.0 | 24.0 |
+| 19.85 | 15.8 | 144.2 | 107.8 | 2.7 | 27.1 | 24.1 |
+| 23.05 | 16.4 | 142.7 | 107.7 | 2.7 | 27.6 | 24.7 |
+| 23.85 | 16.1 | 136.5 | 107.3 | 2.9 | 30.0 | 25.9 |
+| times fast-amrwb | 1 | 8.9 | 6.9 | 1 | 10.0 | 8.9 |
+
+**Intel Xeon Platinum 8488C (Sapphire Rapids, x86-64, AWS c7i.2xlarge)**
+
+| kbit/s | Encoder: fast-amrwb | vo-amrwbenc, Debian | vo-amrwbenc, -O3 | Decoder: fast-amrwb | opencore-amr, Debian | opencore-amr, -O3 |
+|---|---:|---:|---:|---:|---:|---:|
+| 6.60 | 10.6 | 103.4 | 85.5 | 3.5 | 33.4 | 31.6 |
+| 8.85 | 12.7 | 117.2 | 96.2 | 3.2 | 31.4 | 30.2 |
+| 12.65 | 14.1 | 133.6 | 108.0 | 3.0 | 29.3 | 28.3 |
+| 14.25 | 15.0 | 142.2 | 113.9 | 3.0 | 29.5 | 28.6 |
+| 15.85 | 15.2 | 144.7 | 116.5 | 3.0 | 30.2 | 29.4 |
+| 18.25 | 15.7 | 149.4 | 120.3 | 3.0 | 31.2 | 30.2 |
+| 19.85 | 16.3 | 152.6 | 121.3 | 3.1 | 31.5 | 30.6 |
+| 23.05 | 16.8 | 152.3 | 121.8 | 3.0 | 32.6 | 31.9 |
+| 23.85 | 16.9 | 150.3 | 124.7 | 3.2 | 35.9 | 35.2 |
+| times fast-amrwb | 1 | 9.4 | 7.6 | 1 | 10.2 | 9.8 |
+
+The last line is the geometric mean over the modes. With one frame every 20 ms, as in a call, the core sleeps in between
+and each frame starts with colder caches. That costs a short run more than a long one, so the factors are smaller, on the
+Xeon by far: see the table at the top.
 
 [docs/BENCHMARKS.md](docs/BENCHMARKS.md) has every row, one frame every 20 ms, the noise, the CPUs, compilers and flags.
 AMD CPUs were not measured.
