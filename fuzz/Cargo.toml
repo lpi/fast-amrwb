@@ -1,0 +1,33 @@
+# cargo +nightly fuzz run dec|enc (libFuzzer, ASan, overflow checks on).
+[package]
+name = "fast-amrwb-fuzz"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+fast-amrwb = { path = ".." }
+
+[profile.release]
+debug = 1
+overflow-checks = true
+
+[[bin]]
+name = "dec"
+path = "fuzz_targets/dec.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "enc"
+path = "fuzz_targets/enc.rs"
+test = false
+doc = false
+bench = false
