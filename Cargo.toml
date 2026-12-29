@@ -1,0 +1,31 @@
+[package]
+name = "fast-amrwb"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+license = "Apache-2.0"
+description = "AMR-WB (G.722.2) speech codec with NEON, I8MM, SVE and AVX2 kernels: a Rust port of opencore-amr (decoder) and vo-amrwbenc (encoder)"
+repository = "https://github.com/lpi/fast-amrwb"
+readme = "README.md"
+keywords = ["amr-wb", "audio", "codec", "speech", "simd"]
+categories = ["multimedia::audio", "multimedia::encoding", "no-std"]
+exclude = ["/.github", "/fuzz", "/lab", "/scripts"]
+
+[lib]
+name = "fast_amrwb"
+
+[features]
+default = ["std"]
+# Run-time CPU feature detection. Without it the crate is no_std and uses NEON
+# only where the target has it at compile time; on x86-64 it is scalar.
+std = []
+# The C functions of include/fast_amrwb.h.
+ffi = ["std"]
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
+
+[profile.release]
+panic = "abort"
+debug = 1
