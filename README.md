@@ -46,7 +46,7 @@ E1 to F6.
 
 ```toml
 [dependencies]
-fast-amrwb = { git = "https://github.com/lpi/fast-amrwb" }
+fast-amrwb = "0.1"
 ```
 
 ```rust
